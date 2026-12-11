@@ -24,6 +24,7 @@ third_party/     HoVer-Net setup script and compatibility patch
 ## Quick check (CPU, about a minute)
 
 ```bash
+git clone https://github.com/JJLL7777/MIDL_RS.git && cd MIDL_RS
 pip install -r requirements.txt
 python examples/demo.py
 ```
@@ -117,5 +118,11 @@ Analyses: `analysis/rs_recipe_check.py` (Appendix C, after `analysis/fetch_tcga_
 }
 ```
 
-HoVer-Net (MIT licence), UNI2-h, Swin2SR and the cohort data are subject to their own licences and terms
-of use.
+## Licence
+
+The code, trained weights, labels, manifests and example data in this repository are released under the
+[Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/);
+see [LICENSE](LICENSE). Please cite the paper above when you use them.
+
+Third-party components keep their own terms: HoVer-Net (MIT licence), UNI2-h (MahmoodLab terms of use on
+Hugging Face), Swin2SR, and the TCGA, CPTAC and UCH cohort data.

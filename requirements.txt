@@ -1,0 +1,20 @@
+# Python 3.9+; versions used for the paper
+torch==2.8.0
+torch_geometric==2.6.1
+timm==1.0.28
+transformers==4.57.6
+huggingface_hub
+scikit-learn==1.6.1
+scipy==1.13.1
+pandas==2.3.3
+numpy==2.0.2
+opencv-python-headless==4.13.0.92
+pillow==11.3.0
+# IDC streaming of TCGA / CPTAC slides
+idc-index==0.10.2
+wsidicom==0.20.6
+# HoVer-Net (third_party/setup_hovernet.sh) additionally needs: docopt, termcolor, tqdm, scikit-image
+docopt
+termcolor
+tqdm
+scikit-image

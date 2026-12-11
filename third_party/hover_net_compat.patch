@@ -1,0 +1,111 @@
+diff --git a/convert_format.py b/convert_format.py
+index 8883960..e057e41 100755
+--- a/convert_format.py
++++ b/convert_format.py
+@@ -67,7 +67,7 @@ if __name__ == "__main__":
+         5: ("no-neo", (255, 165, 0)),  # non-neoplastic epithelial
+     }
+ 
+-    patterning = lambda x: re.sub("([\[\]])", "[\\1]", x)
++    patterning = lambda x: re.sub(r"([\[\]])", r"[\1]", x)
+     code_name_list = glob.glob(patterning("%s/*.json" % root_dir))
+     code_name_list = [pathlib.Path(v).stem for v in code_name_list]
+     code_name_list.sort()
+diff --git a/infer/tile.py b/infer/tile.py
+index 3fa60db..4f39db5 100755
+--- a/infer/tile.py
++++ b/infer/tile.py
+@@ -73,7 +73,7 @@ def _prepare_patching(img, window_size, mask_size, return_src_top_corner=False):
+     padb = last_h + win_size - im_h
+     padr = last_w + win_size - im_w
+ 
+-    img = np.lib.pad(img, ((padt, padb), (padl, padr), (0, 0)), "reflect")
++    img = np.pad(img, ((padt, padb), (padl, padr), (0, 0)), "reflect")
+ 
+     # generating subpatches index from orginal
+     coord_y = np.arange(0, last_h, step_size, dtype=np.int32)
+@@ -156,7 +156,7 @@ class InferManager(base.InferManager):
+         assert self.mem_usage < 1.0 and self.mem_usage > 0.0
+ 
+         # * depend on the number of samples and their size, this may be less efficient
+-        patterning = lambda x: re.sub("([\[\]])", "[\\1]", x)
++        patterning = lambda x: re.sub(r"([\[\]])", r"[\1]", x)
+         file_path_list = glob.glob(patterning("%s/*" % self.input_dir))
+         file_path_list.sort()  # ensure same order
+         assert len(file_path_list) > 0, 'Not Detected Any Files From Path'
+@@ -255,6 +255,10 @@ class InferManager(base.InferManager):
+                 file_path = file_path_list.pop(0)
+ 
+                 img = cv2.imread(file_path)
++                if img is None or img.size == 0:
++                    log_info(f"Skip unreadable file: {file_path}")
++                    file_idx += 1
++                    continue
+                 img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+                 src_shape = img.shape
+ 
+diff --git a/misc/patch_extractor.py b/misc/patch_extractor.py
+index f6aa015..b9efffa 100755
+--- a/misc/patch_extractor.py
++++ b/misc/patch_extractor.py
+@@ -128,7 +128,7 @@ class PatchExtractor(object):
+         padr = diff_w - padl
+ 
+         pad_type = "constant" if self.debug else "reflect"
+-        x = np.lib.pad(x, ((padt, padb), (padl, padr), (0, 0)), pad_type)
++        x = np.pad(x, ((padt, padb), (padl, padr), (0, 0)), pad_type)
+         sub_patches = self.__extract_valid(x)
+         return sub_patches
+ 
+diff --git a/models/hovernet/post_proc.py b/models/hovernet/post_proc.py
+index 4fe1ffb..49c058f 100755
+--- a/models/hovernet/post_proc.py
++++ b/models/hovernet/post_proc.py
+@@ -1,8 +1,8 @@
+ import cv2
+ import numpy as np
+ 
+-from scipy.ndimage import filters, measurements
+-from scipy.ndimage.morphology import (
++from scipy.ndimage import (
++    label,
+     binary_dilation,
+     binary_fill_holes,
+     distance_transform_cdt,
+@@ -42,7 +42,7 @@ def __proc_np_hv(pred):
+     # processing
+     blb = np.array(blb_raw >= 0.5, dtype=np.int32)
+ 
+-    blb = measurements.label(blb)[0]
++    blb = label(blb)[0]
+     blb = remove_small_objects(blb, min_size=10)
+     blb[blb > 0] = 1  # background is 0 already
+ 
+@@ -82,7 +82,7 @@ def __proc_np_hv(pred):
+     marker = binary_fill_holes(marker).astype("uint8")
+     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+     marker = cv2.morphologyEx(marker, cv2.MORPH_OPEN, kernel)
+-    marker = measurements.label(marker)[0]
++    marker = label(marker)[0]
+     marker = remove_small_objects(marker, min_size=10)
+ 
+     proced_pred = watershed(dist, markers=marker, mask=blb)
+diff --git a/run_utils/utils.py b/run_utils/utils.py
+index 839e68d..339ded8 100755
+--- a/run_utils/utils.py
++++ b/run_utils/utils.py
+@@ -6,7 +6,13 @@ from collections import OrderedDict
+ import numpy as np
+ import torch
+ import torch.nn as nn
+-from imgaug import imgaug as ia
++try:
++    from imgaug import imgaug as ia
++except (ImportError, AttributeError):
++    # imgaug is only needed for training-time augmentation and is
++    # incompatible with NumPy >= 2.0 (uses the removed np.sctypes).
++    # Inference does not use it, so degrade gracefully.
++    ia = None
+ from termcolor import colored
+ from torch.autograd import Variable
+ 

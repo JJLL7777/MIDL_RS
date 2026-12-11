@@ -1,0 +1,10 @@
+data/
+runs/
+results/
+third_party/hover_net/
+third_party/pretrained/
+labels/uch_slides.csv
+__pycache__/
+*.pyc
+*.part
+*.tmp
